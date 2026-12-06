@@ -65,33 +65,43 @@ function progreso() {
   return `<div class="barra"><span class="mut">${n} de ${t.length} series</span><div><i style="width:${100 * n / t.length}%"></i></div></div>`;
 }
 
+// tarjeta grande de la pantalla de inicio
+const opcion = (accion, titulo, detalle) =>
+  `<button class="opcion" data-a="${accion}"><b>${titulo}</b><span class="mut">${detalle}</span></button>`;
+
 // barra superior: flecha para volver y una etiqueta a la derecha
-const volver = etiqueta => `<nav class="top"><button class="volver" data-a="inicio" aria-label="Volver al inicio">
+const volver = (etiqueta, destino) => `<nav class="top"><button class="volver" data-a="${destino}" aria-label="Volver">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
   <span class="chip">${etiqueta}</span></nav>`;
 
 const vistas = {
-  inicio: () => `<p class="sobre">${fecha(Date.now())}</p><h1>${rutina ? esc(rutina.nombre) : 'Gym'}</h1>` + (!rutina
-    ? `<div class="card"><p>Carga tu archivo de rutina para empezar.</p></div>
-       <button class="wide pri" data-a="importar">Cargar rutina o respaldo</button>`
-    : `<div class="stats"><div><b>${historial.filter(s => Date.now() - s.inicio < 7 * 864e5).length}</b><span>últimos 7 días</span></div>
-         <div><b>${historial.length}</b><span>entrenamientos</span></div></div>
-       <div class="semanas">${rutina.semanas.map((s, i) =>
+  inicio: () => `<p class="sobre">${fecha(Date.now())}</p><h1>Gym</h1>
+    <div class="stats"><div><b>${historial.filter(s => Date.now() - s.inicio < 7 * 864e5).length}</b><span>últimos 7 días</span></div>
+      <div><b>${historial.length}</b><span>entrenamientos</span></div></div>
+    ${actual && rutina ? '<button class="wide pri" data-a="seguir">Continuar entrenamiento</button>' : ''}
+    ${opcion('entrenos', 'Entrenamientos', rutina ? esc(rutina.nombre) : 'Sin rutina cargada')}
+    ${opcion('config', 'Configuración', 'Rutina, fondos y respaldo')}`,
+
+  entrenos: () => volver(rutina ? esc(rutina.nombre) : 'Sin rutina', 'inicio') + '<h1>Entrenos</h1>' + (!rutina
+    ? `<p class="mut">Primero carga tu rutina.</p><button class="wide pri" data-a="config">Ir a configuración</button>`
+    : `<div class="semanas">${rutina.semanas.map((s, i) =>
           `<button data-a="semana" data-i="${i}" class="${i === semana ? 'on' : ''}" aria-pressed="${i === semana}">Sem ${i + 1}</button>`).join('')}</div>
        <p class="mut">${esc(rutina.semanas[semana].nombre)} · Pesados ${esc(rutina.semanas[semana].pesado)}</p>
        ${actual ? '<button class="wide pri" data-a="seguir">Continuar entrenamiento</button>' : ''}
        ${rutina.dias.map((d, i) => {
           const u = historial.find(s => s.dia === d.nombre);
           const tipo = d.nombre.split('·').pop().trim();
-          return `<button class="dia ${esc(tipo.toLowerCase())}" data-a="dia" data-i="${i}"><i>${i + 1}</i><span><b>${esc(tipo)}</b><span class="mut">${d.ejercicios.length} ejercicios · ${u ? 'último ' + fecha(u.inicio) : 'sin registros'}</span></span></button>`;
+          return `<button class="dia" data-a="dia" data-i="${i}"><i>${i + 1}</i><span><b>${esc(tipo)}</b><span class="mut">${d.ejercicios.length} ejercicios · ${u ? 'último ' + fecha(u.inicio) : 'sin registros'}</span></span></button>`;
        }).join('')}
-       <div class="menu"><button data-a="historial">Historial</button>
-       <button data-a="exportar">Respaldar</button>
-       <button data-a="importar">Cargar</button>
-       <button id="elegir-fotos">Agregar fondos</button>
-       <button id="quitar-fotos">Quitar fondos</button></div>`),
+       <button class="wide" data-a="historial">Historial</button>`),
 
-  sesion: () => `${volver(`Semana ${actual.semana + 1}`)}
+  config: () => `${volver('Ajustes', 'inicio')}<h1>Configuración</h1>
+    <button class="dia" data-a="importar"><span><b>Cargar</b><span class="mut">Subir una rutina o restaurar un respaldo</span></span></button>
+    ${rutina ? '<button class="dia" data-a="exportar"><span><b>Respaldar</b><span class="mut">Guardar rutina e historial en un archivo</span></span></button>' : ''}
+    <button class="dia" id="elegir-fotos"><span><b>Agregar fondos</b><span class="mut">Fotos de tu galería, solo en este teléfono</span></span></button>
+    <button class="dia" id="quitar-fotos"><span><b>Quitar fondos</b><span class="mut">Borra las fotos de fondo</span></span></button>`,
+
+  sesion: () => `${volver(`Semana ${actual.semana + 1}`, 'entrenos')}
     <h1>${esc(actual.dia)}</h1>
     <p class="mut">${esc(rutina.semanas[actual.semana].nombre)} · Haz 2–3 series de aproximación antes de empezar.</p>
     ${progreso()}
@@ -100,10 +110,10 @@ const vistas = {
     <button class="wide pri" data-a="terminar">Terminar entrenamiento</button>
     <button class="wide" data-a="descartar">Descartar</button>`,
 
-  historial: () => `${volver(`${historial.length} guardados`)}<h1>Historial</h1>` + (historial.map((s, i) =>
+  historial: () => `${volver(`${historial.length} guardados`, 'entrenos')}<h1>Historial</h1>` + (historial.map((s, i) =>
     `<section class="card"><h2>${esc(s.dia)}</h2><p class="mut">${fecha(s.inicio)} · Semana ${s.semana + 1}${s.cardioOk ? ' · cardio ✓' : ''}</p>
      ${s.ejercicios.filter(e => e.series.some(x => x.ok)).map(e => `<p>${esc(e.nombre)}<br><span class="mut">${esc(texto(e.series))}</span></p>`).join('')}
-     <button data-a="borrar" data-i="${i}">Borrar</button></section>`).join('') || '<p class="mut">Todavía no hay entrenamientos.</p>')
+     <button data-a="pdf" data-i="${i}">Enviar PDF</button> <button data-a="borrar" data-i="${i}">Borrar</button></section>`).join('') || '<p class="mut">Todavía no hay entrenamientos.</p>')
 };
 const render = () => { $('#app').innerHTML = vistas[vista](); };
 
@@ -167,7 +177,7 @@ $('#file').addEventListener('change', async ev => {
       if (historial.length && !confirm('Esto reemplaza tu historial actual. ¿Continuar?')) return;
       rutina = d.rutina; historial = d.historial; save('historial', historial);
     } else throw new Error();
-    save('rutina', rutina); render();
+    save('rutina', rutina); render(); alert('Archivo cargado.');
   } catch { alert('Ese archivo no es una rutina ni un respaldo válido.'); }
 });
 
@@ -176,7 +186,9 @@ const acciones = {
   exportar,
   semana: b => { semana = Number(b.dataset.i); save('semana', semana); render(); },
   inicio: () => { vista = 'inicio'; render(); },
-  historial: () => { vista = 'historial'; render(); },
+  historial: () => { vista = 'historial'; render(); scrollTo(0, 0); },
+  entrenos: () => { vista = 'entrenos'; render(); scrollTo(0, 0); },
+  config: () => { vista = 'config'; render(); scrollTo(0, 0); },
   seguir: () => { vista = 'sesion'; render(); },
   dia: b => {
     if (actual && !confirm('Hay un entrenamiento en curso. ¿Descartarlo y empezar otro?')) return;
@@ -188,12 +200,13 @@ const acciones = {
     if (!hay) return alert('Marca al menos una serie con ✓ antes de terminar.');
     if (!confirm('¿Terminar y guardar el entrenamiento?')) return;
     historial.unshift(actual); save('historial', historial);
-    actual = null; save('actual', null); parar(); vista = 'inicio'; render(); scrollTo(0, 0);
+    actual = null; save('actual', null); parar(); vista = 'historial'; render(); scrollTo(0, 0);
   },
   descartar: () => {
     if (!confirm('¿Descartar este entrenamiento?')) return;
-    actual = null; save('actual', null); parar(); vista = 'inicio'; render();
+    actual = null; save('actual', null); parar(); vista = 'entrenos'; render();
   },
+  pdf: b => compartirPDF(historial[Number(b.dataset.i)]),
   borrar: b => {
     if (!confirm('¿Borrar este entrenamiento?')) return;
     historial.splice(Number(b.dataset.i), 1); save('historial', historial); render();
