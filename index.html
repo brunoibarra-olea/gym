@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<title>Gym</title>
+</head>
+<body>
+<div id="fondo"></div>
+<main id="app"></main>
+<div id="timer" hidden>
+  <strong id="time"></strong>
+  <button data-a="t-menos">−15</button>
+  <button data-a="t-mas">+15</button>
+  <button data-a="t-fin">Saltar</button>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="fotos" accept="image/*" multiple hidden>
+<script src="app.js"></script>
+<script src="fondos.js"></script>
+</body>
+</html>
