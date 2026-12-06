@@ -79,3 +79,7 @@ h2{font-size:23px;letter-spacing:.01em}
 .opcion{display:block;width:100%;min-height:128px;margin-top:14px;padding:22px;text-align:left;border-radius:22px;background:#161618d9;border:1px solid var(--line);position:relative}
 .opcion b{display:block;font:700 32px 'Barlow Condensed',Inter,sans-serif;text-transform:uppercase}
 .opcion::after{content:'→';position:absolute;right:22px;bottom:18px;font-size:24px;color:var(--ac)}
+
+/* salir */
+.salir{display:block;margin:22px auto 0;background:none;color:var(--mut);border:1px solid var(--line);padding:10px 36px}
+.adios{min-height:70vh;display:flex;flex-direction:column;justify-content:center}

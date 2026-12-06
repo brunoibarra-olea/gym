@@ -80,7 +80,13 @@ const vistas = {
       <div><b>${historial.length}</b><span>entrenamientos</span></div></div>
     ${actual && rutina ? '<button class="wide pri" data-a="seguir">Continuar entrenamiento</button>' : ''}
     ${opcion('entrenos', 'Entrenamientos', rutina ? esc(rutina.nombre) : 'Sin rutina cargada')}
-    ${opcion('config', 'Configuración', 'Rutina, fondos y respaldo')}`,
+    ${opcion('config', 'Configuración', 'Rutina, fondos y respaldo')}
+    <button class="salir" data-a="salir">Salir</button>`,
+
+  salir: () => `<div class="adios"><h1>Hasta la próxima</h1>
+    <p class="mut">Tus datos quedaron guardados${actual ? ', incluido el entrenamiento en curso' : ''}.</p>
+    <p class="mut">Para cerrar la app, desliza hacia arriba desde el borde inferior de la pantalla y quítala del selector de apps.</p>
+    <button class="wide pri" data-a="inicio">Volver al inicio</button></div>`,
 
   entrenos: () => volver(rutina ? esc(rutina.nombre) : 'Sin rutina', 'inicio') + '<h1>Entrenos</h1>' + (!rutina
     ? `<p class="mut">Primero carga tu rutina.</p><button class="wide pri" data-a="config">Ir a configuración</button>`
@@ -186,6 +192,11 @@ const acciones = {
   exportar,
   semana: b => { semana = Number(b.dataset.i); save('semana', semana); render(); },
   inicio: () => { vista = 'inicio'; render(); },
+  salir: () => {
+    // iOS no deja que una app instalada se cierre sola: se guarda todo y se muestra la despedida
+    parar(); vista = 'salir'; render(); scrollTo(0, 0);
+    try { window.close(); } catch {}
+  },
   historial: () => { vista = 'historial'; render(); scrollTo(0, 0); },
   entrenos: () => { vista = 'entrenos'; render(); scrollTo(0, 0); },
   config: () => { vista = 'config'; render(); scrollTo(0, 0); },
