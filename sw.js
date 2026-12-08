@@ -1,5 +1,5 @@
 // Sube el número de CACHE cada vez que cambies la app
-const CACHE = 'gym-v14';
+const CACHE = 'gym-v15';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'pdf.js', 'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-600-normal.woff2', 'fondos.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks =>

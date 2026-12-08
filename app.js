@@ -11,7 +11,6 @@ let rutina = load('rutina', null);
 let historial = load('historial', []);
 let actual = load('actual', null);   // sesión en curso
 let semana = load('semana', 0);
-let atajo = load('atajo', false);   // usar el temporizador del iPhone mediante Atajos
 let vista = actual && rutina ? 'sesion' : 'inicio';
 
 const clave = e => `${e.nombre}|${e.reps.join('-')}`;
@@ -116,8 +115,6 @@ const vistas = {
   config: () => `${volver('Ajustes', 'inicio')}<h1>Configuración</h1>
     <button class="dia" data-a="importar"><span><b>Cargar</b><span class="mut">Subir una rutina o restaurar un respaldo</span></span></button>
     ${rutina ? '<button class="dia" data-a="exportar"><span><b>Respaldar</b><span class="mut">Guardar rutina e historial en un archivo</span></span></button>' : ''}
-    <button class="dia" data-a="atajo" aria-pressed="${atajo}"><span><b>Temporizador del iPhone: ${atajo ? 'sí' : 'no'}</b><span class="mut">Usa el atajo "Descanso" para que avise aunque estés en otra app</span></span></button>
-    ${atajo ? '<button class="wide" data-a="probar-atajo">Probar atajo (10 segundos)</button>' : ''}
     <button class="dia" id="elegir-fotos"><span><b>Agregar fondos</b><span class="mut">Fotos de tu galería, solo en este teléfono</span></span></button>
     <button class="dia" id="quitar-fotos"><span><b>Quitar fondos</b><span class="mut">Borra las fotos de fondo</span></span></button>`,
 
@@ -158,13 +155,8 @@ function pitar() {
 }
 setInterval(tick, 250);
 
-// el atajo "Descanso" inicia el temporizador del iPhone con los segundos que recibe
-let abrirURL = u => { location.href = u; };
-const temporizadorIOS = seg => abrirURL(`shortcuts://run-shortcut?name=Descanso&input=text&text=${seg}`);
-
 function marcar(i, j) {
   const e = actual.ejercicios[i], x = e.series[j];
-  let seg = 0;
   x.ok = !x.ok;
   if (x.ok) {
     // si no se escribió nada, se usa el valor de la última vez (el que aparece en gris)
@@ -175,11 +167,9 @@ function marcar(i, j) {
     // superserie: de A1 se pasa directo a A2 si a A2 le queda esa serie
     const pareja = actual.ejercicios[i + 1];
     const directo = e.bloque === 'A1' && pareja?.series[j] && !pareja.series[j].ok;
-    if (directo) parar(); else { seg = e.descanso || 80; descansar(seg); }
+    if (directo) parar(); else descansar(e.descanso || 80);
   }
   save('actual', actual); render();
-  // tras la última serie del entrenamiento no hace falta descansar
-  if (atajo && seg && actual.ejercicios.some(ej => ej.series.some(s => !s.ok))) temporizadorIOS(seg);
 }
 
 function exportar() {
@@ -211,8 +201,6 @@ $('#file').addEventListener('change', async ev => {
 const acciones = {
   importar: () => $('#file').click(),
   exportar,
-  atajo: () => { atajo = !atajo; save('atajo', atajo); render(); },
-  'probar-atajo': () => temporizadorIOS(10),
   semana: b => { semana = Number(b.dataset.i); save('semana', semana); render(); },
   inicio: () => { vista = 'inicio'; render(); },
   salir: () => {
