@@ -11,6 +11,7 @@ let rutina = load('rutina', null);
 let historial = load('historial', []);
 let actual = load('actual', null);   // sesión en curso
 let semana = load('semana', 0);
+let atajo = load('atajo', false);   // usar el temporizador del iPhone mediante Atajos
 let vista = actual && rutina ? 'sesion' : 'inicio';
 
 const clave = e => `${e.nombre}|${e.reps.join('-')}`;
@@ -74,6 +75,17 @@ const volver = (etiqueta, destino) => `<nav class="top"><button class="volver" d
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
   <span class="chip">${etiqueta}</span></nav>`;
 
+// A1 y A2 seguidos van juntos dentro de un mismo recuadro de biserie
+function tarjetas() {
+  const es = actual.ejercicios;
+  return es.map((e, i) => {
+    const abre = e.bloque?.endsWith('1') && es[i + 1]?.bloque?.endsWith('2');
+    const cierra = e.bloque?.endsWith('2') && es[i - 1]?.bloque?.endsWith('1');
+    return (abre ? '<div class="biserie"><p class="rotulo">Biserie · alterna A1 y A2</p>' : '') +
+      tarjeta(e, i) + (cierra ? '</div>' : '');
+  }).join('');
+}
+
 const vistas = {
   inicio: () => `<p class="sobre">${fecha(Date.now())}</p><h1>Gym</h1>
     <div class="stats"><div><b>${historial.filter(s => Date.now() - s.inicio < 7 * 864e5).length}</b><span>últimos 7 días</span></div>
@@ -104,6 +116,8 @@ const vistas = {
   config: () => `${volver('Ajustes', 'inicio')}<h1>Configuración</h1>
     <button class="dia" data-a="importar"><span><b>Cargar</b><span class="mut">Subir una rutina o restaurar un respaldo</span></span></button>
     ${rutina ? '<button class="dia" data-a="exportar"><span><b>Respaldar</b><span class="mut">Guardar rutina e historial en un archivo</span></span></button>' : ''}
+    <button class="dia" data-a="atajo" aria-pressed="${atajo}"><span><b>Temporizador del iPhone: ${atajo ? 'sí' : 'no'}</b><span class="mut">Usa el atajo "Descanso" para que avise aunque estés en otra app</span></span></button>
+    ${atajo ? '<button class="wide" data-a="probar-atajo">Probar atajo (10 segundos)</button>' : ''}
     <button class="dia" id="elegir-fotos"><span><b>Agregar fondos</b><span class="mut">Fotos de tu galería, solo en este teléfono</span></span></button>
     <button class="dia" id="quitar-fotos"><span><b>Quitar fondos</b><span class="mut">Borra las fotos de fondo</span></span></button>`,
 
@@ -111,7 +125,7 @@ const vistas = {
     <h1>${esc(actual.dia)}</h1>
     <p class="mut">${esc(rutina.semanas[actual.semana].nombre)} · Haz 2–3 series de aproximación antes de empezar.</p>
     ${progreso()}
-    ${actual.ejercicios.map(tarjeta).join('')}
+    ${tarjetas()}
     ${actual.cardio ? `<label class="card cardio"><input type="checkbox" id="cardio" ${actual.cardioOk ? 'checked' : ''}> <span>${esc(actual.cardio)}</span></label>` : ''}
     <button class="wide pri" data-a="terminar">Terminar entrenamiento</button>
     <button class="wide" data-a="descartar">Descartar</button>`,
@@ -144,8 +158,13 @@ function pitar() {
 }
 setInterval(tick, 250);
 
+// el atajo "Descanso" inicia el temporizador del iPhone con los segundos que recibe
+let abrirURL = u => { location.href = u; };
+const temporizadorIOS = seg => abrirURL(`shortcuts://run-shortcut?name=Descanso&input=text&text=${seg}`);
+
 function marcar(i, j) {
   const e = actual.ejercicios[i], x = e.series[j];
+  let seg = 0;
   x.ok = !x.ok;
   if (x.ok) {
     // si no se escribió nada, se usa el valor de la última vez (el que aparece en gris)
@@ -156,9 +175,11 @@ function marcar(i, j) {
     // superserie: de A1 se pasa directo a A2 si a A2 le queda esa serie
     const pareja = actual.ejercicios[i + 1];
     const directo = e.bloque === 'A1' && pareja?.series[j] && !pareja.series[j].ok;
-    if (directo) parar(); else descansar(e.descanso || 80);
+    if (directo) parar(); else { seg = e.descanso || 80; descansar(seg); }
   }
   save('actual', actual); render();
+  // tras la última serie del entrenamiento no hace falta descansar
+  if (atajo && seg && actual.ejercicios.some(ej => ej.series.some(s => !s.ok))) temporizadorIOS(seg);
 }
 
 function exportar() {
@@ -190,6 +211,8 @@ $('#file').addEventListener('change', async ev => {
 const acciones = {
   importar: () => $('#file').click(),
   exportar,
+  atajo: () => { atajo = !atajo; save('atajo', atajo); render(); },
+  'probar-atajo': () => temporizadorIOS(10),
   semana: b => { semana = Number(b.dataset.i); save('semana', semana); render(); },
   inicio: () => { vista = 'inicio'; render(); },
   salir: () => {

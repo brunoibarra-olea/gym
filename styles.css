@@ -83,3 +83,9 @@ h2{font-size:23px;letter-spacing:.01em}
 /* salir */
 .salir{display:block;margin:22px auto 0;background:none;color:var(--mut);border:1px solid var(--line);padding:10px 36px}
 .adios{min-height:70vh;display:flex;flex-direction:column;justify-content:center}
+
+/* biseries */
+.biserie{--bi:#5cc8ff;border:2px solid var(--bi);border-radius:24px;padding:10px 6px 0;margin:18px 0;background:#5cc8ff14}
+.biserie .rotulo{font:700 18px 'Barlow Condensed',Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--bi);margin:0 10px}
+.biserie .card{margin:8px 0;padding:14px 10px}
+.biserie .tag{color:var(--bi);font-size:17px}
